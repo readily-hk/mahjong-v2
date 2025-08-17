@@ -1,0 +1,40 @@
+{
+    "name": "GameState",
+    "type": "object",
+    "properties": {
+      "current_turn": {
+        "type": "number",
+        "description": "Current player turn (0-3)"
+      },
+      "game_phase": {
+        "type": "string",
+        "enum": [
+          "setup",
+          "playing",
+          "finished"
+        ],
+        "default": "setup"
+      },
+      "wall_tiles": {
+        "type": "array",
+        "description": "Remaining tiles in the wall"
+      },
+      "discarded_tiles": {
+        "type": "array",
+        "description": "All discarded tiles"
+      },
+      "player_hands": {
+        "type": "object",
+        "description": "Each player's current hand"
+      },
+      "winner": {
+        "type": "number",
+        "description": "Winning player (0-3), null if game ongoing"
+      },
+      "scores": {
+        "type": "object",
+        "description": "Current game scores"
+      }
+    },
+    "required": []
+  }
