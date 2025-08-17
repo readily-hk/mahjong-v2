@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import GameBoard from '../components/mahjong/GameBoard';
 import ActionDialog from '../components/mahjong/ActionDialog';
@@ -21,20 +21,20 @@ import { RotateCcw, Trophy, Clock } from 'lucide-react';
 
 export default function MahjongGame() {
   const [gameState, setGameState] = useState({
-    phase: 'setup',
+    phase: 'setup' as 'setup' | 'playing' | 'finished',
     currentTurn: 0,
-    playerHands: [[], [], [], []],
-    wallTiles: [],
-    discardedTiles: [],
-    winner: null,
+    playerHands: [[], [], [], []] as string[][],
+    wallTiles: [] as string[],
+    discardedTiles: [] as string[],
+    winner: null as number | null,
     scores: [0, 0, 0, 0],
-    gameStartTime: null,
-    playerMelds: [[], [], [], []] // Store pongs, chows, kongs
+    gameStartTime: null as number | null,
+    playerMelds: [[], [], [], []] as Array<Array<{type: string, tiles: string[]}>>
   });
 
-  const [selectedTile, setSelectedTile] = useState(null);
-  const [lastDiscard, setLastDiscard] = useState(null);
-  const [pendingAction, setPendingAction] = useState(null); // For action dialog
+  const [selectedTile, setSelectedTile] = useState<number | null>(null);
+  const [lastDiscard, setLastDiscard] = useState<{tile: string, player: number} | null>(null);
+  const [pendingAction, setPendingAction] = useState<{actions: any[], discardedTile: string, discardingPlayer: number} | null>(null); // For action dialog
   const [gameStats, setGameStats] = useState({
     gamesPlayed: 0,
     wins: 0,
