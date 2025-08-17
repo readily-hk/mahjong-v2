@@ -46,7 +46,7 @@ export default function GameBoard({
       
       {/* Player Hand Areas - Increased height for human player */}
       {/* Bottom (Human) - Much more space to accommodate melds */}
-      <div className="absolute bottom-1 md:bottom-2 left-0 right-0 h-32 md:h-40 px-2 md:px-4 z-20">
+      <div className="absolute bottom-1 md:bottom-2 left-0 right-0 h-40 md:h-52 px-2 md:px-4 z-20 overflow-visible">
         <PlayerHand 
           player={0} 
           hand={playerHands[0] || []} 
@@ -92,12 +92,12 @@ export default function GameBoard({
         />
       </div>
 
-      {/* Action Buttons - Moved up to avoid overlap */}
+      {/* Action Buttons - Moved up to avoid overlap with increased player area */}
       {currentTurn === 0 && selectedTile !== null && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute bottom-36 md:bottom-44 left-1/2 -translate-x-1/2 z-30"
+          className="absolute bottom-44 md:bottom-56 left-1/2 -translate-x-1/2 z-30"
         >
           <motion.button
             whileHover={{ scale: 1.05 }}

@@ -91,11 +91,11 @@ export default function PlayerHand({
       </div>
       
       <div className="flex flex-col items-center gap-1 flex-1 overflow-visible">
-        {/* Display melds first - more compact */}
+        {/* Display melds first - more compact and positioned better */}
         {melds.length > 0 && (
-          <div className="flex gap-1 md:gap-2 flex-wrap justify-center">
+          <div className="flex gap-1 md:gap-2 flex-wrap justify-center max-w-full">
             {melds.map((meld, meldIndex) => (
-              <div key={meldIndex} className="flex gap-0.5 bg-slate-700/30 rounded-md p-0.5 md:p-1">
+              <div key={meldIndex} className="flex gap-0.5 bg-slate-700/30 rounded-md p-0.5 md:p-1 items-center">
                 {meld.tiles.map((tile, tileIndex) => (
                   <MahjongTile
                     key={tileIndex}
@@ -105,7 +105,7 @@ export default function PlayerHand({
                     faceUp={true}
                   />
                 ))}
-                <div className="text-xs text-amber-300 ml-0.5 md:ml-1 self-center">
+                <div className="text-xs text-amber-300 ml-0.5 md:ml-1 self-center font-bold">
                   {meld.type === 'chow' ? '吃' : meld.type === 'pong' ? '碰' : '槓'}
                 </div>
               </div>
