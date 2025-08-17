@@ -199,13 +199,36 @@ export const TILE_TYPES = {
       actions.push({ type: 'pong', priority: 2 });
     }
     
-    // Can only chow from previous player
-    if (fromPreviousPlayer && canChow(hand, discardedTile).length > 0) {
-      actions.push({ 
-        type: 'chow', 
-        priority: 1, 
-        options: canChow(hand, discardedTile) 
-      });
+    const chowOptions = canChow(hand, discardedTile);
+    if (chowOptions.length > 0) {
+      // Check if any chow would result in a winning hand (食胡)
+      let canChowToWin = false;
+      for (const chowTiles of chowOptions) {
+        // Simulate the chow: remove tiles from hand and add the meld
+        const testHand = [...hand];
+        chowTiles.forEach(tile => {
+          if (tile !== discardedTile) {
+            const index = testHand.indexOf(tile);
+            if (index > -1) testHand.splice(index, 1);
+          }
+        });
+        
+        // Check if this would result in a win
+        if (checkWinCondition(testHand)) {
+          canChowToWin = true;
+          break;
+        }
+      }
+      
+      // Allow chow if: from previous player (上) OR would result in win (食胡)
+      if (fromPreviousPlayer || canChowToWin) {
+        actions.push({ 
+          type: 'chow', 
+          priority: canChowToWin ? 4 : 1, // Higher priority for winning chow
+          options: chowOptions,
+          isWinningChow: canChowToWin
+        });
+      }
     }
     
     return actions.sort((a, b) => b.priority - a.priority);

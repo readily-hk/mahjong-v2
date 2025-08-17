@@ -123,43 +123,70 @@ export default function MahjongGame() {
   }, [selectedTile, gameState, endGame]);
 
   const handleAction = useCallback((actionType, chowTiles = null) => {
-    if (!pendingAction) return;
+    console.log('🎯 Human Action Triggered:', {
+      actionType,
+      chowTiles,
+      pendingAction: !!pendingAction,
+      discardedTile: pendingAction?.discardedTile,
+      humanHandSizeBefore: gameState.playerHands[0]?.length
+    });
+
+    if (!pendingAction) {
+      console.log('❌ No pending action available');
+      return;
+    }
     
-    const { discardedTile } = pendingAction;
+    const { discardedTile, discardingPlayer } = pendingAction;
     const newHands = [...gameState.playerHands];
     const newMelds = [...gameState.playerMelds];
     
     if (actionType === 'chow' && chowTiles) {
+      console.log('🍜 Processing Chow:', { chowTiles, discardedTile });
       // Remove the two tiles from hand that match the chow (excluding discarded tile)
-      chowTiles.forEach(tile => {
+      chowTiles.forEach((tile: string) => {
         if (tile !== discardedTile) {
           const index = newHands[0].indexOf(tile);
-          if (index > -1) newHands[0].splice(index, 1);
+          if (index > -1) {
+            console.log('🗑️ Removing chow tile from hand:', tile);
+            newHands[0].splice(index, 1);
+          }
         }
       });
       // Don't add discarded tile to hand, it goes directly to meld
       newMelds[0].push({ type: 'chow', tiles: chowTiles.sort() });
+      console.log('✅ Chow completed, hand size now:', newHands[0].length);
     } else if (actionType === 'pong') {
+      console.log('🤜 Processing Pong:', { discardedTile });
       // Remove two matching tiles from hand
       for (let i = 0; i < 2; i++) {
         const index = newHands[0].indexOf(discardedTile);
-        if (index > -1) newHands[0].splice(index, 1);
+        if (index > -1) {
+          console.log(`🗑️ Removing pong tile ${i+1}/2:`, discardedTile);
+          newHands[0].splice(index, 1);
+        }
       }
       // Don't add discarded tile to hand, it goes directly to meld
       newMelds[0].push({ type: 'pong', tiles: [discardedTile, discardedTile, discardedTile] });
+      console.log('✅ Pong completed, hand size now:', newHands[0].length);
     } else if (actionType === 'kong') {
+      console.log('🀄 Processing Kong:', { discardedTile });
       // Remove three matching tiles from hand
       for (let i = 0; i < 3; i++) {
         const index = newHands[0].indexOf(discardedTile);
-        if (index > -1) newHands[0].splice(index, 1);
+        if (index > -1) {
+          console.log(`🗑️ Removing kong tile ${i+1}/3:`, discardedTile);
+          newHands[0].splice(index, 1);
+        }
       }
       // Don't add discarded tile to hand, it goes directly to meld
       newMelds[0].push({ type: 'kong', tiles: [discardedTile, discardedTile, discardedTile, discardedTile] });
       
       // For kong, player draws an extra tile from the wall
       if (gameState.wallTiles.length > 0) {
+        console.log('🎴 Kong bonus draw:', gameState.wallTiles[0]);
         newHands[0].push(gameState.wallTiles[0]);
       }
+      console.log('✅ Kong completed, hand size now:', newHands[0].length);
     }
     
     newHands[0] = sortHand(newHands[0]);
@@ -196,10 +223,29 @@ export default function MahjongGame() {
   }, [pendingAction]);
 
   const processCPUTurn = useCallback(() => {
-    if (gameState.currentTurn === 0 || gameState.phase !== 'playing' || gameState.wallTiles.length === 0) return;
+    console.log('🤖 CPU Turn Processing:', {
+      currentTurn: gameState.currentTurn,
+      phase: gameState.phase,
+      wallTiles: gameState.wallTiles.length,
+      isHumanTurn: gameState.currentTurn === 0
+    });
+
+    if (gameState.currentTurn === 0 || gameState.phase !== 'playing' || gameState.wallTiles.length === 0) {
+      console.log('🚫 CPU Turn Blocked:', {
+        isHumanTurn: gameState.currentTurn === 0,
+        wrongPhase: gameState.phase !== 'playing',
+        noWallTiles: gameState.wallTiles.length === 0
+      });
+      return;
+    }
 
     const currentPlayer = gameState.currentTurn;
     const newHands = [...gameState.playerHands];
+    
+    console.log(`🎴 CPU Player ${currentPlayer} Drawing:`, {
+      handSizeBefore: newHands[currentPlayer].length,
+      nextTile: gameState.wallTiles[0]
+    });
     
     // CPU draws a tile.
     newHands[currentPlayer].push(gameState.wallTiles[0]);
@@ -208,6 +254,7 @@ export default function MahjongGame() {
 
     // Check for win after drawing.
     if (checkWinCondition(newHands[currentPlayer])) {
+      console.log(`🏆 CPU Player ${currentPlayer} Won!`);
       setTimeout(() => {
         setGameState(prev => ({ ...prev, playerHands: newHands, wallTiles: newWall }));
         endGame(currentPlayer);
@@ -216,6 +263,7 @@ export default function MahjongGame() {
     }
     
     const discardTileValue = cpuChooseDiscard(newHands[currentPlayer]);
+    console.log(`🗑️ CPU Player ${currentPlayer} Discarding:`, discardTileValue);
     setLastDiscard({ tile: discardTileValue, player: currentPlayer });
 
     setTimeout(() => {
@@ -223,11 +271,20 @@ export default function MahjongGame() {
       if (tileIndex > -1) newHands[currentPlayer].splice(tileIndex, 1);
 
       // CRITICAL CHANGE: After ANY CPU discard, check for actions for the human player.
-      const fromPreviousPlayer = currentPlayer === 3; // Chow is only possible from player 3.
-      const actions = getAvailableActions(newHands[0], discardTileValue, fromPreviousPlayer);
+      const fromPreviousPlayer = currentPlayer === 3; // Chow is only possible from previous player (player 3)
+      const actions = getAvailableActions(newHands[0], discardTileValue, true); // Allow chow from any player
+
+      console.log('🎯 Checking Human Actions After CPU Discard:', {
+        cpuPlayer: currentPlayer,
+        discardedTile: discardTileValue,
+        humanHandSize: newHands[0].length,
+        availableActions: actions.map(a => a.type),
+        fromPreviousPlayer
+      });
 
       if (actions.length > 0) {
         // Human can act. Pause the game, update state, and show the dialog.
+        console.log('⏸️ Pausing for Human Action:', actions.map(a => a.type));
         setGameState(prev => ({
           ...prev,
           playerHands: newHands,
@@ -241,12 +298,18 @@ export default function MahjongGame() {
         });
       } else {
         // No actions available. Proceed to the next player's turn.
+        const nextTurn = (currentPlayer + 1) % 4;
+        console.log('➡️ No Actions, Next Turn:', {
+          from: currentPlayer,
+          to: nextTurn,
+          isHumanNext: nextTurn === 0
+        });
         setGameState(prev => ({
           ...prev,
           playerHands: newHands,
           wallTiles: newWall,
           discardedTiles: [...prev.discardedTiles, discardTileValue],
-          currentTurn: (prev.currentTurn + 1) % 4
+          currentTurn: nextTurn
         }));
       }
     }, 800); // Delay for discard animation
@@ -254,15 +317,66 @@ export default function MahjongGame() {
 
   // When it becomes human player's turn, draw a tile automatically
   useEffect(() => {
+    console.log('👤 Human Turn Effect:', {
+      currentTurn: gameState.currentTurn,
+      phase: gameState.phase,
+      wallTiles: gameState.wallTiles.length,
+      humanHandSize: gameState.playerHands[0]?.length,
+      pendingAction: !!pendingAction,
+      isHumanTurn: gameState.currentTurn === 0,
+      shouldDraw: gameState.currentTurn === 0 && gameState.phase === 'playing' && gameState.wallTiles.length > 0
+    });
+
     if (gameState.currentTurn === 0 && gameState.phase === 'playing' && gameState.wallTiles.length > 0) {
       const humanHand = gameState.playerHands[0] || [];
-      // Only draw if hand is exactly 13 (standard hand before draw) and no pending action
-      if (humanHand.length === 13 && !pendingAction) { 
+      const humanMelds = gameState.playerMelds[0] || [];
+      
+      // Calculate expected hand size based on meld types
+      let expectedHandSize = 13;
+      let hasKongs = false;
+      
+      humanMelds.forEach(meld => {
+        if (meld.type === 'kong') {
+          expectedHandSize -= 3; // Kong removes 3 tiles from hand (4th is claimed)
+          hasKongs = true; // Track if player has any kongs
+        } else {
+          expectedHandSize -= meld.tiles.length; // Chow/Pong remove all tiles from hand
+        }
+      });
+      
+      // Kong logic: After kong action, you have 11 tiles and should discard (no draw)
+      // On subsequent turns, you have 10 tiles and should draw to 11, then discard to 10
+      // So draw when you have exactly expectedHandSize (10 after kong), skip when you have expectedHandSize+1 (11 after kong action)
+      const shouldDraw = humanHand.length === expectedHandSize;
+      
+      console.log('🎯 Human Turn Conditions:', {
+        handSize: humanHand.length,
+        meldCount: humanMelds.length,
+        meldTypes: humanMelds.map(m => m.type),
+        expectedHandSize,
+        hasKongs,
+        shouldDraw,
+        hasPendingAction: !!pendingAction,
+        willDraw: shouldDraw && !pendingAction
+      });
+
+      // Draw if hand size matches expected size (accounting for meld types) and no pending action
+      if (shouldDraw && !pendingAction) { 
+        console.log('🎴 Human Drawing Tile:', {
+          nextTile: gameState.wallTiles[0],
+          handSizeBefore: humanHand.length
+        });
+
         const newHands = [...gameState.playerHands];
         newHands[0].push(gameState.wallTiles[0]);
         newHands[0] = sortHand(newHands[0]);
         
         setTimeout(() => {
+          console.log('✅ Human Draw Complete:', {
+            handSizeAfter: newHands[0].length,
+            wallRemaining: gameState.wallTiles.length - 1
+          });
+
           setGameState(prev => ({
             ...prev,
             playerHands: newHands,
@@ -271,9 +385,18 @@ export default function MahjongGame() {
 
           // Check for win condition after drawing
           if (checkWinCondition(newHands[0])) {
+            console.log('🏆 Human Won After Draw!');
             endGame(0);
           }
         }, 500);
+      } else {
+        console.log('🚫 Human Draw Skipped:', {
+          wrongHandSize: !shouldDraw,
+          hasPendingAction: !!pendingAction,
+          actualHandSize: humanHand.length,
+          expectedHandSize,
+          hasKongs
+        });
       }
     }
   }, [gameState.currentTurn, gameState.phase, gameState.playerHands, gameState.wallTiles, endGame, pendingAction]);
